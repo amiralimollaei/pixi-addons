@@ -201,7 +201,12 @@ def _read_notification_message(logger: logging.Logger) -> str | None:
 
 async def _notification_loop(bot, logger: logging.Logger) -> None:
     """Run :func:`check_for_event` hourly and send a message when it fires."""
+    notice_sent = False
+    sleep_time = 3600*24
     while True:
+        if notice_sent:
+            await asyncio.sleep(sleep_time)
+            sleep_time *= 2
         try:
             if await check_for_event(logger):
                 channel_id = _get_channel_id(logger)
@@ -213,6 +218,9 @@ async def _notification_loop(bot, logger: logging.Logger) -> None:
                     message = _read_notification_message(logger)
                     if channel and message:
                         await channel.send(message)
+                        notice_sent = True
+                else:
+                    logger.error("Event detected, but channel ID is not set")
         except Exception:
             logger.exception("Error in notification loop")
         await asyncio.sleep(3600)
